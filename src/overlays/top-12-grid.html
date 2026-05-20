@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Top 12 Grid Overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Inter', sans-serif;
+      color: white;
+      background: transparent;
+      overflow: hidden;
+    }
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 120px);
+      grid-template-rows: repeat(3, 160px);
+      gap: 15px;
+    }
+    .card {
+      background: rgba(15, 15, 20, 0.85);
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+    }
+    .card.top-1 { border-color: #ffd700; box-shadow: 0 0 15px rgba(255,215,0,0.5); }
+    .card.top-2 { border-color: #c0c0c0; }
+    .card.top-3 { border-color: #cd7f32; }
+    
+    .rank {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      background: #333;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+    }
+    .card.top-1 .rank { background: #ffd700; color: #000; border-color: #fff; }
+    .card.top-2 .rank { background: #c0c0c0; color: #000; }
+    .card.top-3 .rank { background: #cd7f32; color: #fff; }
+
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      margin-bottom: 10px;
+      object-fit: cover;
+      border: 2px solid transparent;
+    }
+    .card.top-1 .avatar { border-color: #ffd700; }
+    
+    .name {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 5px;
+    }
+    .coins {
+      font-size: 13px;
+      color: #ffaa00;
+      font-weight: 800;
+    }
+    .empty-card {
+      border: 2px dashed rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.3);
+      font-weight: 700;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-container" id="grid">
+    <!-- Generado dinámicamente -->
+  </div>
+
+  <script>
+    const gridEl = document.getElementById('grid');
+
+    function updateUI(data) {
+      const topGifters = data.topGifters || [];
+      gridEl.innerHTML = '';
+
+      for (let i = 0; i < 12; i++) {
+        const g = topGifters[i];
+        const rank = i + 1;
+        const div = document.createElement('div');
+        
+        if (g) {
+          div.className = `card top-${rank}`;
+          div.innerHTML = `
+            <div class="rank">${rank}</div>
+            <img src="${g.profilePicture || 'https://via.placeholder.com/60'}" class="avatar">
+            <div class="name">${g.nickname}</div>
+            <div class="coins">${g.coins} coins</div>
+          `;
+        } else {
+          div.className = 'card empty-card';
+          div.innerHTML = `Slot ${rank}`;
+        }
+        gridEl.appendChild(div);
+      }
+    }
+  </script>
+  <script src="js/overlay-bg.js"></script>
+  <script src="js/overlay-client.js"></script>
+</body>
+</html>

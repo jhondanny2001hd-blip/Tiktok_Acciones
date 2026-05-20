@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Top Donadores Overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Inter', sans-serif;
+      color: white;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    /* ══════════ STYLE: LIST (default) ══════════ */
+    .container-list {
+      width: 300px;
+      background: rgba(15, 15, 20, 0.85);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      padding: 15px;
+    }
+    .container-list .header {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #ffaa00;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      margin-bottom: 15px;
+      letter-spacing: 1px;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.05);
+      padding: 8px;
+      border-radius: 8px;
+      transition: transform 0.2s;
+    }
+    .rank { font-weight: 800; font-size: 18px; width: 24px; text-align: center; color: rgba(255,255,255,0.5); margin-right: 10px; }
+    .rank-1 { color: #ffd700; }
+    .rank-2 { color: #c0c0c0; }
+    .rank-3 { color: #cd7f32; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; margin-right: 10px; object-fit: cover; border: 2px solid transparent; }
+    .rank-1 + .avatar { border-color: #ffd700; }
+    .info { flex: 1; overflow: hidden; }
+    .name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .coins { font-size: 12px; color: #ffaa00; font-weight: 800; }
+
+    /* ══════════ STYLE: CARDS ══════════ */
+    .container-cards {
+      width: 420px;
+      background: rgba(10, 10, 16, 0.9);
+      border-radius: 16px;
+      border: 1px solid rgba(255,170,0,0.15);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
+      padding: 16px;
+    }
+    .container-cards .header {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #ffaa00;
+      text-shadow: 0 0 20px rgba(255,170,0,0.5);
+      margin-bottom: 14px;
+      letter-spacing: 2px;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .card-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 10px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.2s;
+      text-align: center;
+    }
+    .card-item.first-place {
+      border-color: rgba(255,215,0,0.4);
+      background: rgba(255,215,0,0.07);
+      box-shadow: 0 0 12px rgba(255,215,0,0.1);
+    }
+    .card-crown { font-size: 13px; line-height: 1; }
+    .card-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      object-fit: cover; border: 2px solid rgba(255,255,255,0.15);
+    }
+    .card-item.first-place .card-avatar { border-color: #ffd700; }
+    .card-pos { font-size: 10px; font-weight: 800; color: rgba(255,255,255,0.4); }
+    .card-pos.p1 { color: #ffd700; }
+    .card-pos.p2 { color: #c0c0c0; }
+    .card-pos.p3 { color: #cd7f32; }
+    .card-name { font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+    .card-coins { font-size: 9px; font-weight: 800; color: #ffaa00; }
+  </style>
+</head>
+<body>
+
+  <!-- LIST STYLE -->
+  <div class="container-list" id="view-list">
+    <div class="header">💰 TOP 10 DONADORES</div>
+    <div class="list" id="list-list">
+      <!-- Generado dinámicamente -->
+    </div>
+  </div>
+
+  <!-- CARDS STYLE -->
+  <div class="container-cards" id="view-cards" style="display:none">
+    <div class="header">💰 TOP DONADORES</div>
+    <div class="cards-grid" id="list-cards">
+      <!-- Generado dinámicamente -->
+    </div>
+  </div>
+
+  <script>
+    // Detectar estilo por URL param
+    const params = new URLSearchParams(location.search);
+    const style = params.get('style') || 'list';
+
+    const viewList  = document.getElementById('view-list');
+    const viewCards = document.getElementById('view-cards');
+    const listList  = document.getElementById('list-list');
+    const listCards = document.getElementById('list-cards');
+
+    if (style === 'cards') {
+      viewList.style.display  = 'none';
+      viewCards.style.display = 'block';
+    }
+
+    function updateUI(data) {
+      const topGifters = data.topGifters || [];
+
+      // ── List ──
+      listList.innerHTML = '';
+      if (topGifters.length === 0) {
+        listList.innerHTML = '<div style="text-align:center; color:#888; font-size:14px; padding:10px;">Esperando donadores...</div>';
+      } else {
+        topGifters.forEach((g, index) => {
+          const rank = index + 1;
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <div class="rank rank-${rank}">${rank}</div>
+            <img src="${g.profilePicture || 'https://via.placeholder.com/36'}" class="avatar">
+            <div class="info">
+              <div class="name">${g.nickname}</div>
+              <div class="coins">${g.coins} coins</div>
+            </div>
+          `;
+          listList.appendChild(div);
+        });
+      }
+
+      // ── Cards ──
+      listCards.innerHTML = '';
+      if (topGifters.length === 0) {
+        listCards.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#888; font-size:13px; padding:16px;">Esperando donadores...</div>';
+      } else {
+        topGifters.slice(0, 10).forEach((g, index) => {
+          const rank = index + 1;
+          const isFirst = rank === 1;
+          const div = document.createElement('div');
+          div.className = 'card-item' + (isFirst ? ' first-place' : '');
+          div.innerHTML = `
+            ${isFirst ? '<div class="card-crown">👑</div>' : ''}
+            <img src="${g.profilePicture || 'https://via.placeholder.com/36'}" class="card-avatar">
+            <div class="card-pos p${rank <= 3 ? rank : ''}">#${rank}</div>
+            <div class="card-name">${g.nickname}</div>
+            <div class="card-coins">${g.coins}🪙</div>
+          `;
+          listCards.appendChild(div);
+        });
+      }
+    }
+  </script>
+  <script src="js/overlay-bg.js"></script>
+  <script src="js/overlay-client.js"></script>
+</body>
+</html>

@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Titlebar drag region -->
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <div class="logo">
+        <span class="logo-icon">🔮</span>
+        <span class="logo-text">Live<span class="accent">Forge</span> Pro</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="app-layout">
+    <!-- ═══════════════ SIDEBAR ═══════════════ -->
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-btn active" data-page="templates" id="nav-templates">
+          <span class="nav-icon">📋</span> Plantillas
+        </button>
+        <button class="nav-btn" data-page="layers" id="nav-layers">
+          <span class="nav-icon">✨</span> StreamLayers
+        </button>
+        <button class="nav-btn" data-page="alerts" id="nav-alerts">
+          <span class="nav-icon">🔔</span> Alertas
+        </button>
+        <button class="nav-btn" data-page="live" id="nav-live">
+          <span class="nav-icon">📡</span> En Vivo
+          <span class="live-badge hidden" id="live-badge">LIVE</span>
+        </button>
+        <button class="nav-btn" data-page="tts" id="nav-tts">
+          <span class="nav-icon">💬</span> Chat TTS
+        </button>
+        <button class="nav-btn" data-page="config" id="nav-config">
+          <span class="nav-icon">⚙️</span> Config
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="version-text">v1.0.0</div>
+      </div>
+    </aside>
+    <!-- ═══════════════ LEFT CONTENT ═══════════════ -->
+    <main class="content" id="content">
+
+      <!-- PAGE: TEMPLATES -->
+      <section class="page active" id="page-templates">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Mis Plantillas</h1>
+            <p class="page-subtitle" id="template-count">0 plantillas</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost" id="btn-import-template">📥 Importar</button>
+            <button class="btn btn-primary" id="btn-new-template">+ Nueva Plantilla</button>
+          </div>
+        </div>
+
+        <div class="templates-list" id="templates-list">
+          <!-- Se llena con JS -->
+          <div class="empty-state" id="templates-empty">
+            <div class="empty-icon">📋</div>
+            <h3>Sin plantillas</h3>
+            <p>Crea tu primera plantilla para empezar</p>
+            <button class="btn btn-primary" onclick="document.getElementById('btn-new-template').click()">
+              + Crear primera plantilla
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: TEMPLATE EDITOR (se muestra cuando editas) -->
+      <section class="page" id="page-editor">
+
+        <!-- Row 1: Header bar -->
+        <div class="editor-top-bar">
+          <div class="editor-header-left">
+            <button class="btn btn-ghost btn-sm" id="btn-back-to-templates">← Volver</button>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div id="editor-template-icon-container"></div>
+              <div>
+                <h1 class="page-title" id="editor-title" style="margin:0; display:flex; align-items:center; gap:8px;">
+                  Editando: Plantilla 
+                  <button class="btn btn-xs btn-ghost" id="btn-edit-template-info" title="Editar Nombre/Icono">✏️</button>
+                </h1>
+                <p class="page-subtitle" id="editor-subtitle">0 eventos configurados</p>
+              </div>
+            </div>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost btn-sm" id="btn-editor-stop">⏹ Detener</button>
+            <button class="btn btn-primary btn-sm" id="btn-editor-activate">▶ Activar</button>
+            <button class="btn btn-secondary btn-sm" id="btn-add-event">+ Agregar Evento</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Legend Preview (full width, estilo StreamToEarn) -->
+        <div class="template-legend-preview" id="template-legend-preview">
+          <div class="legend-preview-header">
+            <span>📜 Guía de Regalos (Overlay)</span>
+            <button class="btn btn-xs btn-ghost" id="btn-copy-template-overlay">🔗 Copiar URL</button>
+          </div>
+          <div class="legend-preview-bar" id="legend-preview-bar">
+            <div class="empty-legend">Agrega eventos para ver la guía aquí...</div>
+          </div>
+        </div>
+
+        <!-- Row 3: Platform tabs -->
+        <div class="platform-tabs" id="platform-tabs" style="flex-shrink:0; margin-bottom:10px;">
+          <button class="platform-tab active" data-platform="tiktok">
+            <img src="https://img.icons8.com/color/24/tiktok--v1.png" alt="TikTok" />
+            TikTok
+          </button>
+          <button class="platform-tab" data-platform="kick">
+            <span style="color:#53fc18;font-weight:700;">K</span> Kick
+          </button>
+        </div>
+
+        <!-- Row 4: Events Table (fills remaining space) -->
+        <div class="events-table-wrapper">
+          <div class="events-table-header">
+            <span style="width:160px">Trigger</span>
+            <span style="flex:1">Acción / Comando</span>
+            <span style="width:140px">Sonido</span>
+            <span style="width:60px">Act.</span>
+            <span style="width:80px">Ops</span>
+          </div>
+          <div class="events-list" id="events-list">
+            <div class="empty-state-small" id="events-empty">
+              No hay eventos. Haz clic en <strong>+ Agregar Evento</strong>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PAGE: LAYERS -->
+      <section class="page" id="page-layers">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">✨ StreamLayers Studio</h1>
+            <p class="page-subtitle">Copia cualquier URL como Browser Source en tu software de streaming favorito</p>
+          </div>
+          <div class="page-actions">
+            <div class="layers-port-badge" id="layers-port-badge">🟢 Puerto activo</div>
+          </div>
+        </div>
+
+        <div class="layers-scroll-wrapper">
+          <div class="layers-grid" id="layers-grid">
+            <!-- Se llena con JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: ALERTS -->
+      <section class="page" id="page-alerts">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Alertas & Sonidos</h1>
+            <p class="page-subtitle">Configura sonidos y alertas para cada tipo de evento</p>
+          </div>
+          <button class="btn btn-primary" id="btn-add-sound">+ Agregar Sonido</button>
+        </div>
+        <div class="alerts-list" id="alerts-list">
+          <p style="color:var(--text-muted);margin:2rem 0">Próximamente: gestión de sonidos y alertas visuales</p>
+        </div>
+      </section>
+
+      <!-- PAGE: LIVE -->
+      <section class="page" id="page-live">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">En Vivo</h1>
+            <p class="page-subtitle">Eventos en tiempo real de tu stream</p>
+          </div>
+          <div class="live-stats-bar" id="live-stats-bar">
+            <div style="display:flex; gap:8px; margin-right:16px; border-right:1px solid rgba(255,255,255,0.1); padding-right:16px;">
+              <button class="btn btn-sm btn-ghost btn-simulate" data-type="like" title="Simular Like">❤️</button>
+              <button class="btn btn-sm btn-ghost btn-simulate" data-type="follow" title="Simular Follow">👤</button>
+              <button class="btn btn-sm btn-ghost btn-simulate" data-type="gift" title="Simular Regalo">🎁</button>
+            </div>
+            <div class="stat-chip"><span class="stat-icon">👁️</span><span id="stat-viewers">0</span></div>
+            <div class="stat-chip"><span class="stat-icon">❤️</span><span id="stat-likes">0</span></div>
+            <div class="stat-chip"><span class="stat-icon">🎁</span><span id="stat-gifts">0</span></div>
+            <div class="stat-chip"><span class="stat-icon">🏆</span><span id="stat-wins">0</span></div>
+          </div>
+        </div>
+        <div class="live-feed" id="live-feed">
+          <div class="empty-state">
+            <div class="empty-icon">📡</div>
+            <h3>Sin conexión</h3>
+            <p>Conecta tu TikTok Live desde el panel derecho para ver eventos aquí</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: CHAT TTS -->
+      <section class="page" id="page-tts">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Text-to-Speech Chat</h1>
+            <p class="page-subtitle">Lee los comentarios del stream con tu propia voz clonada por IA</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-ghost" id="btn-tts-test">▶ Probar Voz</button>
+            <label class="toggle-label" style="display:flex; align-items:center; gap:10px; background:var(--bg-card); padding:8px 16px; border-radius:12px; border:1px solid var(--border);">
+              <span style="font-weight:600; color:var(--text);">Activar TTS</span>
+              <input type="checkbox" id="tts-enabled" class="toggle" />
+            </label>
+          </div>
+        </div>
+
+        <div class="config-sections" style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          
+          <!-- Columna Izquierda -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="config-card">
+              <h3 style="color:var(--accent); display:flex; align-items:center; gap:8px;">
+                <span>🎙️</span> Ajustes de Motor de Voz
+              </h3>
+              
+              <div class="form-group" style="margin-top: 10px;">
+                <label>Motor TTS</label>
+                <div class="platform-select-row">
+                  <label class="radio-card" style="padding: 6px 10px;">
+                    <input type="radio" name="tts-engine" value="system" checked />
+                    <span>Voz del Sistema (Gratis)</span>
+                  </label>
+                  <label class="radio-card" style="padding: 6px 10px;">
+                    <input type="radio" name="tts-engine" value="elevenlabs" />
+                    <span style="color:var(--accent)">ElevenLabs (IA)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Ajustes ElevenLabs -->
+              <div id="tts-elevenlabs-settings" style="display:none; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                <p style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">Clona tu voz en ElevenLabs y pega aquí tus credenciales.</p>
+                <div class="form-group">
+                  <label>API Key (ElevenLabs)</label>
+                  <input type="password" id="tts-api-key" placeholder="ej. sk_d73b2..." class="input" />
+                </div>
+                <div class="form-group">
+                  <label>Voice ID (ID de tu voz clonada)</label>
+                  <input type="text" id="tts-voice-id" placeholder="ej. pNInz6obbfld2oY..." class="input" />
+                </div>
+              </div>
+
+              <!-- Ajustes Sistema -->
+              <div id="tts-system-settings" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                <div class="form-group">
+                  <label>Voz del Sistema</label>
+                  <select id="tts-system-voice" class="input select">
+                    <option value="">Cargando voces...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top:20px;">
+                <label>Volumen del TTS <span id="tts-vol-val">100</span>%</label>
+                <input type="range" id="tts-volume" min="0" max="100" value="100" class="slider" />
+              </div>
+            </div>
+
+            <div class="config-card">
+              <h3>🛡️ Protección Spam</h3>
+              <div class="form-row">
+                <label>Tiempo de espera (seg)</label>
+                <input type="number" id="tts-cooldown" value="0" class="input" />
+              </div>
+              <div class="form-row">
+                <label>Longitud máx. (caracteres)</label>
+                <input type="number" id="tts-max-length" value="150" class="input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha -->
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div class="config-card">
+              <h3>👥 Usuarios Permitidos</h3>
+              <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-users" value="all" checked style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Todos los usuarios</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-users" value="followers" style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Solo Seguidores</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-users" value="subs" style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Suscriptores y Team Members</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-users" value="mods" style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Solo Moderadores</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="config-card">
+              <h3>💬 Filtros de Mensaje</h3>
+              <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-filter" value="all" checked style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Leer cualquier comentario</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                  <input type="radio" name="tts-filter" value="dot" style="accent-color:var(--accent); width:16px; height:16px;" />
+                  <span>Que empiece con un punto (.)</span>
+                </label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                    <input type="radio" name="tts-filter" value="cmd" style="accent-color:var(--accent); width:16px; height:16px;" />
+                    <span>Usar comando:</span>
+                  </label>
+                  <input type="text" id="tts-command" value="!tts" class="input input-xs" style="width:80px;" />
+                </div>
+              </div>
+            </div>
+            
+            <button class="btn btn-primary" id="btn-save-tts-config" style="margin-top:auto;">Guardar Configuración TTS</button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- PAGE: CONFIG -->
+      <section class="page" id="page-config">
+        <div class="page-header">
+          <h1 class="page-title">Configuración</h1>
+        </div>
+        <div class="config-sections">
+          <div class="config-card">
+            <h3>🎵 TikTok</h3>
+            <div class="form-row">
+              <label>Usuario de TikTok</label>
+              <input type="text" id="cfg-tiktok-user" placeholder="@tuusuario" class="input" />
+            </div>
+          </div>
+          <div class="config-card">
+            <h3>🖥️ Servidor Minecraft</h3>
+            <div class="form-row">
+              <label>Puerto del servidor</label>
+              <input type="number" id="cfg-mc-port" value="25565" class="input" />
+            </div>
+            <div class="form-row">
+              <label>Modo de juego</label>
+              <select id="cfg-mc-gamemode" class="input select">
+                <option value="survival">Survival</option>
+                <option value="creative">Creative</option>
+                <option value="adventure">Adventure</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Dificultad</label>
+              <select id="cfg-mc-difficulty" class="input select">
+                <option value="peaceful">Peaceful</option>
+                <option value="easy">Easy</option>
+                <option value="normal" selected>Normal</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Tu Nombre en Minecraft</label>
+              <input type="text" id="cfg-mc-username" placeholder="Ej: MiNick123" class="input" />
+            </div>
+            <div class="form-row">
+              <label>Jugadores máximos</label>
+              <input type="number" id="cfg-mc-maxplayers" value="20" class="input" />
+            </div>
+            <button class="btn btn-primary" id="btn-save-mc-config" style="margin-top:12px">Guardar</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ═══════════════ RIGHT PANEL ═══════════════ -->
+    <aside class="right-panel">
+
+      <!-- TikTok Connection -->
+      <div class="panel-card" id="tiktok-panel">
+        <div class="panel-card-header">
+          <span class="panel-card-icon tiktok-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.83a8.18 8.18 0 004.79 1.54V6.92a4.85 4.85 0 01-1.02-.23z"/></svg>
+          </span>
+          <span class="panel-card-title">Conectar TikTok Live</span>
+        </div>
+
+        <div class="tiktok-connect-form">
+          <input type="text" id="tiktok-username" placeholder="@usuario" class="input input-sm" />
+          <button class="btn btn-tiktok btn-full" id="btn-tiktok-connect">
+            <span id="tiktok-btn-text">Conectar</span>
+          </button>
+        </div>
+
+        <div class="connection-status" id="tiktok-status">
+          <span class="status-dot" id="tiktok-dot"></span>
+          <span id="tiktok-status-text">Desconectado</span>
+        </div>
+
+        <div class="volume-control">
+          <label>🔊 Volumen efectos <span id="vol-value">60</span>%</label>
+          <input type="range" id="vol-slider" min="0" max="100" value="60" class="slider" />
+        </div>
+
+        <!-- Kick toggle -->
+        <div class="kick-row">
+          <span class="kick-label"><strong style="color:#53fc18">K</strong> Conectar a Kick.com</span>
+          <input type="checkbox" id="kick-toggle" class="toggle" />
+        </div>
+      </div>
+
+      <!-- Wins Widget -->
+      <div class="panel-card" id="wins-panel">
+        <div class="panel-card-header">
+          <span>🏆 Ganar Widget</span>
+          <input type="checkbox" id="wins-enabled" class="toggle" checked />
+        </div>
+        <div class="wins-controls">
+          <button class="wins-btn wins-btn-minus" id="wins-minus">−</button>
+          <span class="wins-display" id="wins-display">0</span>
+          <button class="wins-btn wins-btn-plus" id="wins-plus">+</button>
+        </div>
+        <div class="wins-goal-row">
+          <label>Meta:</label>
+          <input type="number" id="wins-goal" value="5" class="input input-xs" />
+        </div>
+        <!-- Auto-Win Checkbox -->
+        <label class="wins-auto-row" id="wins-auto-label">
+          <input type="checkbox" id="wins-auto" />
+          <span>🤖 Wins Automáticas</span>
+          <span class="wins-auto-hint">(al ganar en el juego)</span>
+        </label>
+        <div class="wins-hint">Hotkeys: Alt+− | Alt++</div>
+      </div>
+
+      <!-- Minecraft Server -->
+      <div class="panel-card" id="mc-panel">
+        <div class="panel-card-header mc-header">
+          <div>
+            <span class="mc-title">🖥️ Servidor Minecraft</span>
+            <div class="mc-info">
+              <span id="mc-version">PaperMC 1.21</span> · ip <code id="mc-ip">127.0.0.1</code>
+            </div>
+          </div>
+          <button class="mc-expand" id="mc-expand-btn">∧</button>
+        </div>
+
+        <div class="mc-controls" id="mc-controls">
+          <button class="btn btn-minecraft btn-full" id="btn-mc-start">
+            <span id="mc-start-icon">⏻</span> <span id="mc-start-text">Iniciar Servidor</span>
+          </button>
+
+          <button class="btn btn-blue btn-full" id="btn-mc-settings">
+            ⚙️ Server Settings
+          </button>
+
+          <button class="btn btn-blue btn-full" id="btn-mc-terminal">
+            💻 Terminal
+          </button>
+
+          <button class="btn btn-blue btn-full" id="btn-mc-plugins">
+            🔌 Plugins
+          </button>
+
+          <button class="btn btn-blue btn-full" id="btn-mc-folder">
+            📁 Carpeta del servidor
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- ═══════════════ MODALS ═══════════════ -->
+
+  <!-- Modal: Nueva Plantilla -->
+  <div class="modal-overlay hidden" id="modal-new-template">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-template-title">Nueva Plantilla</h2>
+        <button class="modal-close" id="modal-template-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Nombre de la plantilla</label>
+          <input type="text" id="template-name-input" class="input" placeholder="Ej: TikTok BedrockBox" />
+        </div>
+        
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Juego Asociado</label>
+            <select id="template-game-input" class="input select">
+              <option value="Minecraft">Minecraft</option>
+              <option value="GTA V">GTA V</option>
+              <option value="Roblox">Roblox</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Icono de Portada</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <img id="template-cover-preview" src="https://minecraftitemids.com/item/64/grass_block.png" style="width:36px; height:36px; border-radius:6px; object-fit:contain; background:rgba(255,255,255,0.05);" />
+              <button class="btn btn-secondary btn-sm" id="btn-select-cover-icon" style="flex:1;">Seleccionar Icono</button>
+            </div>
+            <input type="hidden" id="template-cover-input" value="" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Modo de juego</label>
+          <div class="mode-grid" id="mode-grid">
+            <div class="mode-card selected" data-mode="bedrockbox">
+              <div class="mode-icon">📦</div>
+              <div class="mode-name">BedrockBox</div>
+              <div class="mode-desc">Caja de bedrock interactiva</div>
+            </div>
+            <div class="mode-card" data-mode="survival">
+              <div class="mode-icon">⚔️</div>
+              <div class="mode-name">Survival</div>
+              <div class="mode-desc">Reto de supervivencia</div>
+            </div>
+            <div class="mode-card" data-mode="custom">
+              <div class="mode-icon">🎮</div>
+              <div class="mode-name">Personalizado</div>
+              <div class="mode-desc">Configura tus propios eventos</div>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Plataforma</label>
+          <div class="platform-select-row">
+            <label class="radio-card">
+              <input type="radio" name="platform" value="tiktok" checked />
+              <span>🎵 TikTok</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="platform" value="kick" />
+              <span style="color:#53fc18">K</span><span> Kick</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modal-template-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="modal-template-create">Crear Plantilla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Seleccionar Icono -->
+  <div class="modal-overlay hidden" id="modal-template-icon-selector" style="z-index:9999;">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>🖼️ Seleccionar Icono de Plantilla</h2>
+        <button class="modal-close" id="icon-selector-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <p style="font-size:12px; color:var(--text-muted);">Añade imágenes .png, .jpg en esta carpeta:</p>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="btn-open-icons-folder">📁 Abrir Carpeta</button>
+            <button class="btn btn-ghost btn-sm" id="btn-refresh-icons">🔄 Recargar</button>
+          </div>
+        </div>
+        <div class="gifts-grid" id="icons-grid" style="grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; max-height:300px; overflow-y:auto; padding-right:10px;">
+           <!-- JS llenará esto con las imágenes de la carpeta -->
+           <div class="gift-card selected" data-icon="">
+             <div class="gift-img-placeholder">Ninguno</div>
+           </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="icon-selector-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="icon-selector-save">Seleccionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Server Settings -->
+  <div class="modal-overlay hidden" id="modal-server-settings">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ Server Settings</h2>
+        <button class="modal-close" id="server-settings-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>level-name (Mundo)</label>
+          <input type="text" id="settings-level-name" class="input" value="world" />
+        </div>
+        <div class="form-group">
+          <label>Xmx (RAM Máxima)</label>
+          <select id="settings-xmx" class="input select">
+            <option value="1G">1GB</option>
+            <option value="2G" selected>2GB</option>
+            <option value="4G">4GB</option>
+            <option value="6G">6GB</option>
+            <option value="8G">8GB</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Xms (RAM Mínima)</label>
+          <select id="settings-xms" class="input select">
+            <option value="1G">1GB</option>
+            <option value="2G" selected>2GB</option>
+            <option value="4G">4GB</option>
+            <option value="6G">6GB</option>
+            <option value="8G">8GB</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="server-settings-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="server-settings-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Plugins Manager -->
+  <div class="modal-overlay hidden" id="modal-plugins">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>🔌 Administrador de Plugins</h2>
+        <button class="modal-close" id="plugins-close">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 0;">
+        <!-- Lista de Plugins (Simulada) -->
+        <div class="plugin-item" style="display:flex; padding: 16px; border-bottom: 1px solid var(--border-color); align-items: center; justify-content: space-between;">
+          <div style="display:flex; align-items: center; gap: 16px;">
+            <div style="font-size: 32px;">📦</div>
+            <div>
+              <h3 style="margin: 0;">Bedrock Box 2 (1.21)</h3>
+              <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 14px;">El plugin añade un mini-juego de caja con temporizadores, creando una caja de bedrock que los espectadores destruyen.</p>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-install-bedrockbox">Instalar</button>
+        </div>
+        <div class="plugin-item" style="display:flex; padding: 16px; border-bottom: 1px solid var(--border-color); align-items: center; justify-content: space-between;">
+          <div style="display:flex; align-items: center; gap: 16px;">
+            <div style="font-size: 32px;">🏖️</div>
+            <div>
+              <h3 style="margin: 0;">SandBox 3 (1.21)</h3>
+              <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 14px;">Plugin gratuito para minijuegos de arena.</p>
+            </div>
+          </div>
+          <button class="btn btn-ghost">Próximamente</button>
+        </div>
+        <div class="plugin-item" style="display:flex; padding: 16px; border-bottom: 1px solid var(--border-color); align-items: center; justify-content: space-between;">
+          <div style="display:flex; align-items: center; gap: 16px;">
+            <div style="font-size: 32px;">⚔️</div>
+            <div>
+              <h3 style="margin: 0;">Survival Plugin (1.21)</h3>
+              <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 14px;">Invoca mobs y eventos fácilmente.</p>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-install-survival">Instalar</button>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between;">
+        <button class="btn btn-secondary" id="btn-open-plugins-folder">📁 Abrir Carpeta Plugins</button>
+        <button class="btn btn-ghost" id="plugins-cancel">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Selector de Imágenes (Minecraft) -->
+  <div class="modal-overlay hidden" id="modal-image-selector" style="z-index: 1050;">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>🖼️ Seleccionar Imagen</h2>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button class="btn btn-secondary btn-sm" id="btn-open-images-folder">📁 Abrir Carpeta Local</button>
+          <button class="btn btn-ghost btn-sm" id="btn-refresh-action-images">🔄 Recargar</button>
+          <button class="modal-close" id="image-selector-close" style="position: static;">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="images-grid" id="images-grid">
+          <!-- Se llena con JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Selector de Audio -->
+  <div class="modal-overlay hidden" id="modal-audio-selector" style="z-index: 1050;">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🎵 Seleccionar Audio</h2>
+        <button class="modal-close" id="audio-selector-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="audios-list" id="audios-list">
+          <div class="empty-state-small">Cargando audios...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Terminal Minecraft -->
+  <div class="modal-overlay hidden" id="modal-terminal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>💻 Terminal del Servidor</h2>
+        <button class="modal-close" id="terminal-close">✕</button>
+      </div>
+      <div class="terminal-body" id="terminal-output">
+        <span class="term-hint">Inicia el servidor para ver los logs aquí...</span>
+      </div>
+      <div class="terminal-input-row">
+        <span class="term-prompt">$</span>
+        <input type="text" id="terminal-cmd" class="input input-sm terminal-input" placeholder="Escribe un comando..." />
+        <button class="btn btn-sm btn-primary" id="terminal-send">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Trigger Selector -->
+  <div class="modal-overlay hidden" id="modal-trigger-selector">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>🎯 Seleccionar activador</h2>
+        <button class="modal-close" id="trigger-selector-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Disponible para</label>
+            <select id="evt-trigger-type" class="input select">
+              <option value="follow">👤 Follow</option>
+              <option value="like">❤️ Like (cantidad)</option>
+              <option value="gift" selected>🎁 Gift</option>
+              <option value="comment">💬 Comentario</option>
+              <option value="share">📤 Share</option>
+              <option value="subscribe">⭐ Suscripción</option>
+            </select>
+          </div>
+          <div class="form-group" id="evt-likes-group" style="display:none">
+            <label>Total likes mínimos</label>
+            <input type="number" id="evt-min-likes" class="input" value="1000" />
+          </div>
+          <div class="form-group" id="evt-keyword-group" style="display:none">
+            <label>Palabra clave</label>
+            <input type="text" id="evt-keyword" class="input" placeholder="Ej: ayuda" />
+          </div>
+          <div class="form-group">
+            <label>Cooldown (segundos)</label>
+            <input type="number" id="evt-cooldown" class="input" value="0" min="0" />
+          </div>
+        </div>
+        
+        <div class="gifts-selector" id="evt-gift-selector">
+          <div class="gifts-selector-header">
+            <input type="text" id="evt-gift-search" class="input input-sm" placeholder="🔍 Buscar regalo..." style="width: 200px" />
+            <label class="toggle-label" style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" id="evt-gift-hide-used" class="toggle" /> Ocultar Usados
+            </label>
+          </div>
+          <div class="gifts-grid" id="gifts-grid">
+            <div class="gift-card selected" data-gift-id="any">
+              <div class="gift-img-placeholder">🎁</div>
+              <div class="gift-name">Cualquier Regalo</div>
+              <div class="gift-coins">-- <span class="coin-icon">💎</span></div>
+            </div>
+            <div class="gifts-loading">Cargando regalos...</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="trigger-selector-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Action Editor -->
+  <div class="modal-overlay hidden" id="modal-action-editor">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>⚡ Seleccionar función</h2>
+        <button class="modal-close" id="action-editor-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; gap: 16px; margin-bottom: 16px;">
+          <div class="btn-select-modal-image" style="cursor:pointer; width:64px; height:64px; background:rgba(0,0,0,0.2); border-radius:12px; padding:8px;" title="Cambiar icono">
+            <img id="action-editor-img" src="https://minecraftitemids.com/item/64/command_block.png" style="width:100%; height:100%; object-fit:contain;" />
+          </div>
+          <div style="flex:1;">
+            <div class="form-row-3">
+              <div class="form-group">
+                <label>Repetición</label>
+                <input type="number" id="evt-repeat" class="input" value="1" min="1" />
+              </div>
+              <div class="form-group">
+                <label>Retraso (ms)</label>
+                <input type="number" id="evt-delay" class="input" value="0" min="0" />
+              </div>
+              <div class="form-group">
+                <label>Intervalo (ms)</label>
+                <input type="number" id="evt-interval" class="input" value="100" min="0" />
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <h3 class="form-section-title">Comandos</h3>
+        <div class="actions-list" id="evt-actions-list">
+          <!-- Se llena dinámicamente -->
+        </div>
+        <button class="btn btn-blue btn-sm" id="evt-add-action" style="margin-top:8px">
+          + Añadir Comando Manual
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="action-editor-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+  <!-- MODAL: SIMULADOR DE REGALOS -->
+  <div id="modal-sim-gift" class="modal-overlay" style="display:none; z-index:2000;">
+    <div class="modal-content" style="max-width: 600px; max-height: 80vh; display:flex; flex-direction:column;">
+      <div class="modal-header">
+        <h2>🎁 Simular Regalo</h2>
+        <button class="btn-close" id="sim-gift-close">×</button>
+      </div>
+      <div class="modal-body" style="overflow:hidden; display:flex; flex-direction:column; gap:12px;">
+        <div class="search-box">
+          <input type="text" id="sim-gift-search" placeholder="Buscar regalo para simular..." class="input" style="width:100%" />
+        </div>
+        <div id="sim-gift-list" class="gift-grid" style="overflow-y:auto; flex:1; display:grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap:10px; padding:10px; background: rgba(0,0,0,0.2); border-radius:8px;">
+          <!-- Regalos cargados dinámicamente -->
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

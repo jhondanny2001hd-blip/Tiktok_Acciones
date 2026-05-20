@@ -1,0 +1,26 @@
+{
+  "name": "tiktok-live-manager",
+  "version": "1.0.0",
+  "description": "TikTok Live Interactive Manager - Conecta tu live de TikTok con Minecraft y más",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder"
+  },
+  "keywords": ["tiktok", "minecraft", "live", "interactive"],
+  "author": "JhonDanny",
+  "license": "MIT",
+  "dependencies": {
+    "tiktok-live-connector": "^1.1.7",
+    "rcon-node": "^1.0.2",
+    "express": "^4.19.2",
+    "ws": "^8.17.1",
+    "electron-store": "^8.2.0",
+    "node-fetch": "^2.7.0",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "electron": "^30.0.2"
+  }
+}

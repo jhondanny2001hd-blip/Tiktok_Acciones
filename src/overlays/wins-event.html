@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wins Event Overlay</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@700;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trigger-icon {
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    }
+
+    .trigger-icon-emoji {
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    }
+
+    .wins-op {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Outlines using text-shadow for better legibility against any background */
+    .wins-op.plus  { color: #4ade80; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 6px 16px rgba(0,0,0,0.8); }
+    .wins-op.minus { color: #f87171; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 6px 16px rgba(0,0,0,0.8); }
+
+    /* Flash animation when triggered */
+    @keyframes textFlash {
+      0%   { transform: scale(1); filter: brightness(1); }
+      30%  { transform: scale(1.15); filter: brightness(1.5); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    #card.flash-plus .wins-op, #card.flash-minus .wins-op { animation: textFlash 0.6s ease-out; }
+    #card.flash-plus .trigger-icon, #card.flash-minus .trigger-icon, 
+    #card.flash-plus .trigger-icon-emoji, #card.flash-minus .trigger-icon-emoji { animation: textFlash 0.6s ease-out; }
+
+  </style>
+</head>
+<body>
+  <div id="card">
+    <div id="trigger-icon-wrap"></div>
+    <span class="wins-op" id="wins-op"></span>
+  </div>
+
+  <script>
+    const params      = new URLSearchParams(window.location.search);
+    const templateId  = params.get('tid');
+    const eventIdx    = parseInt(params.get('idx') || '0');
+
+    async function loadEvent() {
+      try {
+        const url = templateId
+          ? `/api/template?id=${templateId}`
+          : '/api/template';
+        const res = await fetch(url);
+        const tpl = await res.json();
+        const evt = (tpl.events || [])[eventIdx]; // Use absolute index!
+        if (!evt) {
+          document.getElementById('wins-op').textContent = 'NO CONFIG';
+          return;
+        }
+
+        // Fetch gifts to map the giftId to an image
+        let gifts = [];
+        try {
+          const gRes = await fetch('/api/gifts');
+          gifts = await gRes.json();
+        } catch(err) {}
+
+        renderEvent(evt, gifts);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderEvent(evt, gifts) {
+      const winsAction = (evt.actions || []).find(a => a.type === 'wins');
+      if (!winsAction) return;
+
+      const op     = winsAction.operation || '+';
+      const amount = winsAction.amount || 1;
+      const isPlus = op === '+';
+
+      // Wins text
+      const opEl = document.getElementById('wins-op');
+      opEl.textContent   = (isPlus ? '+' : '−') + amount + ' WINS';
+      opEl.className     = 'wins-op ' + (isPlus ? 'plus' : 'minus');
+
+      // Trigger icon 
+      const iconWrap = document.getElementById('trigger-icon-wrap');
+
+      if (evt.trigger === 'follow') {
+        iconWrap.innerHTML = `<div class="trigger-icon-emoji">👤</div>`;
+      } else if (evt.trigger === 'like') {
+        iconWrap.innerHTML = `<div class="trigger-icon-emoji">❤️</div>`;
+      } else if (evt.trigger === 'gift') {
+        let imgUrl = evt.giftImage || '';
+        let name = evt.giftName || 'Regalo';
+        
+        // Find in cached gifts
+        if (evt.giftId && gifts && gifts.length > 0) {
+          const giftInfo = gifts.find(g => g.id == evt.giftId);
+          if (giftInfo) {
+            name = giftInfo.name;
+            if (giftInfo.image && giftInfo.image.url_list) {
+              imgUrl = giftInfo.image.url_list[0];
+            }
+          }
+        }
+
+        if (imgUrl) {
+          iconWrap.innerHTML = `<img class="trigger-icon" src="${imgUrl}" alt="${name}">`;
+        } else {
+          iconWrap.innerHTML = `<div class="trigger-icon-emoji">🎁</div>`;
+        }
+      } else {
+        iconWrap.innerHTML = `<div class="trigger-icon-emoji">⚡</div>`;
+      }
+
+      const card = document.getElementById('card');
+      const flashClass = isPlus ? 'flash-plus' : 'flash-minus';
+
+      // Avoid adding multiple websocket listeners if loadEvent is called again
+      if (!window.wsConnected) {
+        connectWS(flashClass, card);
+        window.wsConnected = true;
+      }
+    }
+
+    function connectWS(flashClass, card) {
+      const ws = new WebSocket(`ws://localhost:3001`);
+      ws.onmessage = (msg) => {
+        try {
+          const data = JSON.parse(msg.data);
+          // Animate when wins change
+          if (data.event?.type === 'wins_update' || data.type === 'event') {
+            card.classList.remove('flash-plus', 'flash-minus');
+            void card.offsetWidth; // reflow
+            card.classList.add(flashClass);
+            setTimeout(() => card.classList.remove(flashClass), 900);
+          }
+        } catch(e) {}
+      };
+      ws.onclose = () => setTimeout(() => connectWS(flashClass, card), 3000);
+    }
+
+    loadEvent();
+    setInterval(loadEvent, 20000);
+  </script>
+  <script src="js/overlay-bg.js"></script>
+</body>
+</html>

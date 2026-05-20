@@ -1,0 +1,88 @@
+# 🚀 Plan de Escalabilidad y Distribución: LiveForge Pro
+
+Este documento detalla la estrategia recomendada para transformar **LiveForge Pro** de una aplicación local a una plataforma distribuible con sincronización en la nube.
+
+---
+
+## ☁️ 1. Infraestructura en la Nube (Supabase)
+
+Para permitir que un usuario inicie sesión y recupere su configuración en cualquier PC, necesitamos un backend. **Supabase** es la mejor opción (Open Source, gratuito y basado en PostgreSQL).
+
+### Componentes Clave:
+*   **Supabase Auth:** Manejo de usuarios (Email/Password, Google, etc.).
+*   **PostgreSQL Database:** Tablas para guardar:
+    *   `profiles`: Información del usuario.
+    *   `templates`: Configuración completa de las plantillas (JSON).
+    *   `events`: Reglas específicas vinculadas a las plantillas.
+*   **Supabase Storage:** Para que el usuario pueda subir sus propios GIFs/Audios y que estén disponibles en la nube (no solo en la carpeta local).
+
+---
+
+## 🔐 2. Sistema de Autenticación
+
+Implementaremos una pantalla de **Login / Registro** al inicio de la aplicación.
+
+*   **Modo Invitado:** Los usuarios pueden seguir usando la app de forma local (como ahora).
+*   **Modo Cuenta:** Al iniciar sesión, la app consulta la base de datos y descarga las plantillas del usuario, sobrescribiendo o mezclando con el `localStorage` actual.
+
+---
+
+## 🔄 3. Sincronización de Datos
+
+### Flujo de Trabajo:
+1.  **Guardado:** Cada vez que el usuario hace clic en "Guardar" o modifica una plantilla, la app envía un `UPDATE` a la base de datos de Supabase.
+2.  **Carga:** Al abrir la app o cambiar de PC, se realiza un `SELECT` para traer la última versión de la configuración.
+3.  **Activos Físicos:** Los archivos locales (imágenes/audios) se sincronizarán mediante **Supabase Storage** para evitar que se "pierdan" los enlaces al cambiar de PC.
+
+---
+
+## 📦 4. Distribución (El Instalador)
+
+Para convertir el proyecto en un software profesional instalable en Windows, usaremos **Electron Builder**.
+
+### Objetivos:
+*   Generar un archivo `LiveForge_Pro_Setup.exe`.
+*   **Recursos por defecto:** El instalador incluirá automáticamente las carpetas `assets/defaults` (iconos, audios base, etc.).
+*   **Auto-Updates:** Configurar para que la app se actualice sola cuando lances nuevas versiones.
+
+---
+
+## 🗺️ Hoja de Ruta (Roadmap)
+
+### Fase 1: Empaquetado (Inmediato)
+> Configurar `electron-builder` para crear el primer instalador `.exe`. Asegurar que las rutas de las carpetas locales funcionen correctamente en el entorno de producción.
+
+### Fase 2: Integración de Supabase (Media)
+> Crear el proyecto en Supabase, configurar la tabla de `templates` y crear la interfaz de Login en la barra lateral o una página dedicada.
+
+### Fase 3: Sincronización Total (Avanzada)
+> Migrar el guardado de `electron-store` / `localStorage` a la base de datos remota. Implementar la subida de archivos multimedia a la nube.
+
+---
+
+> [!TIP]
+> **Sinceridad:** Este cambio le daría un valor profesional inmenso a tu proyecto, permitiéndote incluso ofrecer suscripciones o licencias vinculadas al correo del usuario en el futuro.
+
+---
+
+## 🛠️ 5. Sistema de Actualizaciones Automáticas (Auto-Updater)
+
+Para mantener a todos los usuarios en la última versión sin que tengan que descargar manualmente nuevos archivos instaladores:
+
+*   **El Servidor de Archivos (GitHub Releases):** Los archivos de la aplicación (`.exe` y un archivo clave llamado `latest.yml`) se alojarán en un repositorio privado/público de GitHub, lo cual es gratis y estándar en la industria.
+*   **La Mecánica Interna:** Usaremos la librería `electron-updater`. Al abrir la app, esta revisa silenciosamente el archivo `latest.yml`. Si descubre una nueva versión, dispara una alerta en la interfaz.
+*   **La Interfaz Visual (Pestaña "Información / Acerca de"):**
+    *   Mostrará logo, redes sociales, versión actual y créditos del creador.
+    *   Tendrá un botón de "Buscar Actualizaciones" y un letrero rojo si hay alguna pendiente.
+    *   Mostrará una **Barra de Progreso** (0% al 100%) durante la descarga en segundo plano.
+*   **Reinicio Automático:** Una vez que llega al 100%, un botón de "Instalar y Reiniciar" ejecutará `autoUpdater.quitAndInstall()`, reemplazando los archivos en 2 segundos y volviendo a abrir la app de forma transparente para el usuario.
+
+---
+
+## ⚡ 6. Rendimiento y Opciones de Despliegue (Local vs. Nube)
+
+Es importante entender el consumo de recursos de nuestra aplicación frente a alternativas (como Stream To Earn):
+
+1.  **¿Por qué Electron consume más RAM por defecto?** Nuestra app usa Electron (misma base que Discord o Spotify), lo cual integra un motor de Google Chrome oculto para renderizar diseños modernos y fluidos. Esto significa un consumo base de ~150MB a 300MB de RAM. Otras apps hechas en lenguajes nativos (C#, C++) consumen ~25MB porque carecen de esta interfaz web rica.
+2.  **El "Modo Desarrollador":** Mientras programas (`npm run dev`), la app usa servidores locales y monitores de cambios que disparan el consumo de CPU (~4%). En el archivo compilado final de producción (`.exe`), el uso de CPU caerá a casi 0% en reposo.
+3.  **Versatilidad (El Interruptor "Local vs Nube"):** Si se implementa un Backend en la nube (donde el servidor procesa los comentarios de TikTok, los links de OBS se cargan de internet, y Minecraft corre en un hosting), el consumo de la PC del streamer será ínfimo. **SIN EMBARGO, el código siempre mantendrá su capacidad 100% local.** En la pestaña de configuración existirá un *toggle* "Modo Local / Modo Nube" asegurando que, si no deseas usar servidores en la nube, tu aplicación de escritorio seguirá funcionando de manera autónoma para siempre.
